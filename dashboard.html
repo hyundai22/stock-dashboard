@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>마켓 대시보드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+KR:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #080b10;
+  --bg2: #0d1117;
+  --bg3: #111820;
+  --border: #1c2535;
+  --border2: #243040;
+  --text: #c9d1d9;
+  --text2: #6e7f94;
+  --text3: #3d4f63;
+  --up: #3fb950;
+  --down: #f85149;
+  --warn: #d29922;
+  --info: #58a6ff;
+  --accent: #238636;
+  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'Noto Sans KR', sans-serif;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 13px;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* 스캔라인 효과 */
+body::before {
+  content:'';
+  position:fixed;
+  top:0;left:0;right:0;bottom:0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+  pointer-events:none;
+  z-index:1000;
+}
+
+.header {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:14px 20px;
+  border-bottom:1px solid var(--border);
+  background:var(--bg2);
+  position:sticky;
+  top:0;
+  z-index:100;
+}
+.logo {
+  font-family:var(--mono);
+  font-size:14px;
+  font-weight:600;
+  color:var(--info);
+  letter-spacing:2px;
+  text-transform:uppercase;
+}
+.header-right {
+  display:flex;
+  align-items:center;
+  gap:16px;
+}
+.live {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  font-family:var(--mono);
+  font-size:11px;
+  color:var(--text2);
+}
+.live-dot {
+  width:6px;height:6px;
+  border-radius:50%;
+  background:var(--up);
+  animation:blink 1.5s infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+.update-time {
+  font-family:var(--mono);
+  font-size:11px;
+  color:var(--text3);
+}
+
+.main {
+  padding:16px;
+  display:grid;
+  grid-template-columns:1fr;
+  gap:12px;
+  max-width:1400px;
+  margin:0 auto;
+}
+
+/* 상단 지수 스트립 */
+.ticker-strip {
+  display:grid;
+  grid-template-columns:repeat(6,1fr);
+  gap:8px;
+}
+.ticker-card {
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:6px;
+  padding:12px 14px;
+  position:relative;
+  overflow:hidden;
+  transition:border-color .2s;
+}
+.ticker-card:hover { border-color:var(--border2); }
+.ticker-card::after {
+  content:'';
+  position:absolute;
+  bottom:0;left:0;right:0;
+  height:2px;
+  background:var(--border2);
+}
+.ticker-card.up::after { background:var(--up); }
+.ticker-card.down::after { background:var(--down); }
+.t-name {
+  font-family:var(--mono);
+  font-size:10px;
+  color:var(--text2);
+  letter-spacing:1px;
+  text-transform:uppercase;
+  margin-bottom:6px;
+}
+.t-price {
+  font-family:var(--mono);
+  font-size:18px;
+  font-weight:600;
+  color:var(--text);
+  line-height:1;
+}
+.t-change {
+  font-family:var(--mono);
+  font-size:11px;
+  margin-top:4px;
+}
+.up { color:var(--up); }
+.down { color:var(--down); }
+.flat { color:var(--text2); }
+
+/* 메인 그리드 */
+.mid-grid {
+  display:grid;
+  grid-template-columns:2fr 1fr;
+  gap:12px;
+}
+.bot-grid {
+  display:grid;
+  grid-template-columns:1fr 1fr 1fr;
+  gap:12px;
+}
+
+.panel {
+  background:var(--bg2);
+  border:1px solid var(--border);
+  border-radius:6px;
+  overflow:hidden;
+}
+.panel-header {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:10px 14px;
+  border-bottom:1px solid var(--border);
+  background:var(--bg3);
+}
+.panel-title {
+  font-family:var(--mono);
+  font-size:10px;
+  font-weight:600;
+  color:var(--info);
+  letter-spacing:1.5px;
+  text-transform:uppercase;
+}
+.panel-badge {
+  font-family:var(--mono);
+  font-size:9px;
+  color:var(--text3);
+}
+.panel-body { padding:12px 14px; }
+
+/* 종목 테이블 */
+.stk-table {
+  width:100%;
+  border-collapse:collapse;
+}
+.stk-table th {
+  font-family:var(--mono);
+  font-size:9px;
+  color:var(--text3);
+  text-align:left;
+  padding:0 0 8px;
+  letter-spacing:.8px;
+  text-transform:uppercase;
+  border-bottom:1px solid var(--border);
+}
+.stk-table th:not(:first-child) { text-align:right; }
+.stk-table td {
+  padding:7px 0;
+  border-bottom:1px solid var(--border);
+  font-family:var(--mono);
+  font-size:12px;
+}
+.stk-table td:not(:first-child) { text-align:right; }
+.stk-table tr:last-child td { border-bottom:none; }
+.stk-name { color:var(--text); font-size:12px; }
+.stk-price { color:var(--text); font-weight:500; }
+
+/* 52주 바 */
+.week52-bar {
+  width:60px;
+  height:4px;
+  background:var(--border2);
+  border-radius:2px;
+  display:inline-block;
+  position:relative;
+  vertical-align:middle;
+}
+.week52-fill {
+  position:absolute;
+  left:0;top:0;bottom:0;
+  background:var(--info);
+  border-radius:2px;
+  opacity:.7;
+}
+.week52-dot {
+  position:absolute;
+  top:50%;
+  transform:translate(-50%,-50%);
+  width:6px;height:6px;
+  border-radius:50%;
+  background:var(--warn);
+  border:1px solid var(--bg);
+}
+
+/* 공포탐욕 게이지 */
+.fg-wrap { text-align:center; padding:8px 0; }
+.fg-score {
+  font-family:var(--mono);
+  font-size:48px;
+  font-weight:600;
+  line-height:1;
+}
+.fg-label {
+  font-size:12px;
+  color:var(--text2);
+  margin-top:6px;
+  font-family:var(--mono);
+}
+.fg-arc {
+  width:140px;
+  height:70px;
+  margin:12px auto 0;
+  position:relative;
+}
+.fg-arc svg { width:100%;height:100%; }
+
+/* VIX */
+.vix-wrap { margin-top:12px; border-top:1px solid var(--border); padding-top:12px; }
+.vix-val {
+  font-family:var(--mono);
+  font-size:28px;
+  font-weight:600;
+}
+.vix-lbl { font-size:11px; color:var(--text2); margin-top:3px; }
+.vix-bar {
+  height:4px;
+  border-radius:2px;
+  margin-top:8px;
+  background:linear-gradient(to right,var(--up),var(--warn),var(--down));
+  position:relative;
+}
+.vix-needle {
+  position:absolute;
+  top:-4px;
+  width:2px;height:12px;
+  background:#fff;
+  border-radius:1px;
+  transform:translateX(-50%);
+  transition:left .5s ease;
+}
+
+/* 뉴스 */
+.news-item {
+  padding:9px 0;
+  border-bottom:1px solid var(--border);
+  cursor:pointer;
+}
+.news-item:last-child { border-bottom:none; }
+.news-item:hover .news-title { color:var(--info); }
+.news-meta {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  margin-bottom:3px;
+}
+.news-src {
+  font-family:var(--mono);
+  font-size:9px;
+  color:var(--text3);
+  text-transform:uppercase;
+  letter-spacing:.5px;
+}
+.news-time {
+  font-family:var(--mono);
+  font-size:9px;
+  color:var(--text3);
+}
+.news-badge {
+  font-family:var(--mono);
+  font-size:9px;
+  padding:1px 5px;
+  border-radius:2px;
+}
+.nb-up   { background:rgba(63,185,80,.15);  color:var(--up); }
+.nb-down { background:rgba(248,81,73,.15);   color:var(--down); }
+.nb-hot  { background:rgba(210,153,34,.15);  color:var(--warn); }
+.nb-neu  { background:rgba(110,127,148,.1);  color:var(--text2); }
+.news-title {
+  font-size:12px;
+  color:var(--text);
+  line-height:1.45;
+  transition:color .15s;
+}
+
+/* DART */
+.dart-item {
+  padding:8px 0;
+  border-bottom:1px solid var(--border);
+}
+.dart-item:last-child { border-bottom:none; }
+.dart-corp {
+  font-family:var(--mono);
+  font-size:10px;
+  font-weight:600;
+  margin-bottom:2px;
+}
+.dart-title {
+  font-size:12px;
+  color:var(--text);
+  cursor:pointer;
+}
+.dart-title:hover { color:var(--info); }
+.dart-tip {
+  font-size:10px;
+  color:var(--text2);
+  margin-top:2px;
+}
+
+/* 환율 패널 */
+.fx-row {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:8px 0;
+  border-bottom:1px solid var(--border);
+}
+.fx-row:last-child { border-bottom:none; }
+.fx-name { font-family:var(--mono); font-size:11px; color:var(--text2); }
+.fx-val  { font-family:var(--mono); font-size:14px; font-weight:500; }
+
+/* 실시간 알림 피드 */
+.alert-feed {
+  max-height:220px;
+  overflow-y:auto;
+  scrollbar-width:thin;
+  scrollbar-color:var(--border2) transparent;
+}
+.alert-item {
+  display:flex;
+  gap:10px;
+  padding:7px 0;
+  border-bottom:1px solid var(--border);
+  animation:fadeIn .3s ease;
+}
+.alert-item:last-child { border-bottom:none; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(-4px)} to{opacity:1;transform:none} }
+.alert-time {
+  font-family:var(--mono);
+  font-size:10px;
+  color:var(--text3);
+  white-space:nowrap;
+  padding-top:1px;
+}
+.alert-dot {
+  width:6px;height:6px;
+  border-radius:50%;
+  margin-top:4px;
+  flex-shrink:0;
+}
+.alert-msg { font-size:12px; color:var(--text); line-height:1.4; }
+
+/* 원자재 */
+.commodity-row {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:9px 0;
+  border-bottom:1px solid var(--border);
+}
+.commodity-row:last-child { border-bottom:none; }
+.com-icon { font-size:14px; margin-right:6px; }
+.com-name { font-family:var(--mono); font-size:11px; color:var(--text2); }
+.com-price { font-family:var(--mono); font-size:14px; font-weight:500; }
+.com-chg { font-family:var(--mono); font-size:11px; }
+
+.loading-text {
+  font-family:var(--mono);
+  font-size:11px;
+  color:var(--text3);
+  padding:12px 0;
+}
+
+@media(max-width:1100px) {
+  .ticker-strip { grid-template-columns:repeat(3,1fr); }
+  .mid-grid { grid-template-columns:1fr; }
+  .bot-grid { grid-template-columns:1fr 1fr; }
+}
+@media(max-width:640px) {
+  .ticker-strip { grid-template-columns:repeat(2,1fr); }
+  .bot-grid { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">// MARKET TERMINAL</div>
+  <div class="header-right">
+    <div class="live"><div class="live-dot"></div>LIVE</div>
+    <div class="update-time" id="update-time">--:--:--</div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- 지수 스트립 -->
+  <div class="ticker-strip" id="ticker-strip">
+    <div class="ticker-card"><div class="t-name">KOSPI</div><div class="t-price">--</div><div class="t-change">--</div></div>
+    <div class="ticker-card"><div class="t-name">KOSDAQ</div><div class="t-price">--</div><div class="t-change">--</div></div>
+    <div class="ticker-card"><div class="t-name">NASDAQ</div><div class="t-price">--</div><div class="t-change">--</div></div>
+    <div class="ticker-card"><div class="t-name">S&P 500</div><div class="t-price">--</div><div class="t-change">--</div></div>
+    <div class="ticker-card"><div class="t-name">SOXX</div><div class="t-price">--</div><div class="t-change">--</div></div>
+    <div class="ticker-card"><div class="t-name">VIX</div><div class="t-price">--</div><div class="t-change">--</div></div>
+  </div>
+
+  <!-- 미드 그리드 -->
+  <div class="mid-grid">
+
+    <!-- 국내 종목 테이블 -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">KR STOCKS</span>
+        <span class="panel-badge" id="kr-update">--</span>
+      </div>
+      <div class="panel-body" style="padding:0 14px;">
+        <table class="stk-table">
+          <thead>
+            <tr>
+              <th>종목</th>
+              <th>현재가</th>
+              <th>등락</th>
+              <th>52주 위치</th>
+              <th>고점대비</th>
+            </tr>
+          </thead>
+          <tbody id="kr-stocks"><tr><td colspan="5" class="loading-text">로딩 중...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 오른쪽: 공포탐욕 + VIX + 환율 -->
+    <div style="display:flex;flex-direction:column;gap:12px;">
+
+      <!-- 공포탐욕 -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">FEAR &amp; GREED</span>
+          <span class="panel-badge">CNN INDEX</span>
+        </div>
+        <div class="panel-body">
+          <div class="fg-wrap">
+            <div class="fg-score" id="fg-score">--</div>
+            <div class="fg-label" id="fg-label">로딩 중...</div>
+            <div class="fg-arc">
+              <svg viewBox="0 0 140 70">
+                <defs>
+                  <linearGradient id="arcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%"   stop-color="#f85149"/>
+                    <stop offset="50%"  stop-color="#d29922"/>
+                    <stop offset="100%" stop-color="#3fb950"/>
+                  </linearGradient>
+                </defs>
+                <path d="M10,65 A60,60 0 0,1 130,65" fill="none" stroke="#1c2535" stroke-width="8" stroke-linecap="round"/>
+                <path d="M10,65 A60,60 0 0,1 130,65" fill="none" stroke="url(#arcGrad)" stroke-width="8" stroke-linecap="round" opacity=".8"/>
+                <line id="fg-needle" x1="70" y1="65" x2="70" y2="20" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+                <circle cx="70" cy="65" r="4" fill="#fff"/>
+              </svg>
+            </div>
+          </div>
+          <!-- VIX -->
+          <div class="vix-wrap">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;">
+              <span style="font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:1px;">VIX</span>
+              <div class="vix-val" id="vix-val">--</div>
+            </div>
+            <div class="vix-lbl" id="vix-lbl">--</div>
+            <div class="vix-bar"><div class="vix-needle" id="vix-needle" style="left:30%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 환율 -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">FOREX</span>
+          <span class="panel-badge">exchangerate-api</span>
+        </div>
+        <div class="panel-body" id="fx-panel">
+          <div class="loading-text">로딩 중...</div>
+        </div>
+      </div>
+
+      <!-- 원자재 -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">COMMODITIES</span>
+          <span class="panel-badge">Finnhub ETF</span>
+        </div>
+        <div class="panel-body" id="comm-panel">
+          <div class="loading-text">로딩 중...</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 봇 그리드 -->
+  <div class="bot-grid">
+
+    <!-- 미국 종목 -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">US STOCKS</span>
+        <span class="panel-badge" id="us-update">--</span>
+      </div>
+      <div class="panel-body" style="padding:0 14px;">
+        <table class="stk-table">
+          <thead>
+            <tr>
+              <th>종목</th>
+              <th>현재가</th>
+              <th>등락</th>
+            </tr>
+          </thead>
+          <tbody id="us-stocks"><tr><td colspan="3" class="loading-text">로딩 중...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 뉴스 -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">LIVE NEWS</span>
+        <span class="panel-badge" id="news-count">0건</span>
+      </div>
+      <div class="panel-body" style="padding:0 14px;max-height:340px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--border2) transparent;" id="news-list">
+        <div class="loading-text">로딩 중...</div>
+      </div>
+    </div>
+
+    <!-- DART + 실시간 알림 -->
+    <div style="display:flex;flex-direction:column;gap:12px;">
+
+      <!-- 실시간 알림 피드 -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">ALERT FEED</span>
+          <span class="panel-badge">실시간</span>
+        </div>
+        <div class="panel-body" style="padding:0 14px;">
+          <div class="alert-feed" id="alert-feed">
+            <div class="loading-text">알림 대기 중...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DART -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">DART 공시</span>
+          <span class="panel-badge">금융감독원</span>
+        </div>
+        <div class="panel-body" style="padding:0 14px;" id="dart-list">
+          <div class="loading-text">로딩 중...</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<script>
+const FINNHUB = "여기에_FINNHUB_API_KEY_입력";
+const CORS = "https://api.allorigins.win/get?url=";
+
+const KR = {
+  "삼성전자":"005930.KS","SK하이닉스":"000660.KS",
+  "LG에너지솔루션":"373220.KS","현대차":"005380.KS",
+  "한미반도체":"042700.KS","카카오":"035720.KS",
+  "POSCO홀딩스":"005490.KS","셀트리온":"068270.KS",
+};
+const US = {
+  "Nvidia":"NVDA","Apple":"AAPL","Microsoft":"MSFT",
+  "Tesla":"TSLA","Meta":"META","Amazon":"AMZN",
+};
+const INDICES_MAP = [
+  {name:"KOSPI",   sym:"^KS11", key:"코스피"},
+  {name:"KOSDAQ",  sym:"^KQ11", key:"코스닥"},
+  {name:"NASDAQ",  sym:"QQQ",   key:"나스닥"},
+  {name:"S&P 500", sym:"SPY",   key:"sp500"},
+  {name:"SOXX",    sym:"SOXX",  key:"soxx"},
+  {name:"VIX",     sym:"VXX",   key:"vix"},
+];
+
+let alerts = [];
+
+function fmt(n, dec=2) {
+  if(!n && n!==0) return "--";
+  return Number(n).toLocaleString("ko-KR",{minimumFractionDigits:dec,maximumFractionDigits:dec});
+}
+function chgCls(v) { return v>0?"up":v<0?"down":"flat"; }
+function chgStr(v) { return (v>0?"+":"")+fmt(v)+"%"; }
+function nowStr() {
+  return new Date().toLocaleTimeString("ko-KR",{hour12:false,timeZone:"Asia/Seoul"});
+}
+
+async function finnhubQ(sym) {
+  try {
+    const r = await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(sym)}&token=${FINNHUB}`);
+    return await r.json();
+  } catch { return {}; }
+}
+async function finnhub52(sym) {
+  try {
+    const r = await fetch(`https://finnhub.io/api/v1/stock/metric?symbol=${encodeURIComponent(sym)}&metric=all&token=${FINNHUB}`);
+    const d = await r.json();
+    return d.metric||{};
+  } catch { return {}; }
+}
+
+// ── 지수 스트립 ──
+async function updateIndices() {
+  const strip = document.getElementById("ticker-strip");
+  const cards = strip.querySelectorAll(".ticker-card");
+  for(let i=0;i<INDICES_MAP.length;i++) {
+    const {name, sym} = INDICES_MAP[i];
+    const d = await finnhubQ(sym);
+    const p = d.c||0, pc = d.pc||0;
+    const chg = pc ? ((p-pc)/pc*100) : (d.dp||0);
+    const cls = chgCls(chg);
+    cards[i].className = `ticker-card ${cls}`;
+    cards[i].querySelector(".t-price").textContent = p>0 ? fmt(p) : "--";
+    cards[i].querySelector(".t-price").className = `t-price ${cls}`;
+    cards[i].querySelector(".t-change").textContent = p>0 ? chgStr(chg) : "--";
+    cards[i].querySelector(".t-change").className = `t-change ${cls}`;
+
+    // 지수 급변 알림
+    if(Math.abs(chg)>=2 && p>0) {
+      addAlert(chg>0?"up":"down", `${name} ${chg>0?"급등":"급락"} ${chgStr(chg)}`);
+    }
+  }
+}
+
+// ── 국내 종목 ──
+async function updateKR() {
+  let html = "";
+  for(const [name,sym] of Object.entries(KR)) {
+    const d = await finnhubQ(sym);
+    const m = await finnhub52(sym);
+    const p = d.c||0;
+    const chg = d.dp||0;
+    const h52 = m["52WeekHigh"]||0;
+    const l52 = m["52WeekLow"]||0;
+    const pct52 = (h52&&l52) ? Math.round((p-l52)/(h52-l52)*100) : 0;
+    const fromH = h52 ? ((p-h52)/h52*100).toFixed(1) : "--";
+    const cls = chgCls(chg);
+    html += `<tr>
+      <td><span class="stk-name">${name}</span></td>
+      <td><span class="stk-price">${p>0?fmt(p,0)+"원":"--"}</span></td>
+      <td><span class="${cls}">${p>0?chgStr(chg):"--"}</span></td>
+      <td>
+        <div class="week52-bar">
+          <div class="week52-fill" style="width:${Math.min(Math.max(pct52,0),100)}%"></div>
+          <div class="week52-dot" style="left:${Math.min(Math.max(pct52,0),100)}%"></div>
+        </div>
+      </td>
+      <td><span class="${fromH<0?"down":"up"}" style="font-family:var(--mono);font-size:11px;">${fromH!=="--"?fromH+"%":"--"}</span></td>
+    </tr>`;
+
+    // 52주 신고가 알림
+    if(h52&&p>=h52*0.999) addAlert("up", `${name} 52주 신고가 돌파! ${fmt(p,0)}원`);
+  }
+  document.getElementById("kr-stocks").innerHTML = html||`<tr><td colspan="5" class="loading-text">데이터 없음</td></tr>`;
+  document.getElementById("kr-update").textContent = nowStr();
+}
+
+// ── 미국 종목 ──
+async function updateUS() {
+  let html = "";
+  for(const [name,sym] of Object.entries(US)) {
+    const d = await finnhubQ(sym);
+    const p = d.c||0, chg = d.dp||0;
+    const cls = chgCls(chg);
+    html += `<tr>
+      <td><span class="stk-name">${name}</span></td>
+      <td><span class="stk-price">${p>0?"$"+fmt(p):"--"}</span></td>
+      <td><span class="${cls}">${p>0?chgStr(chg):"--"}</span></td>
+    </tr>`;
+  }
+  document.getElementById("us-stocks").innerHTML = html||`<tr><td colspan="3" class="loading-text">데이터 없음</td></tr>`;
+  document.getElementById("us-update").textContent = nowStr();
+}
+
+// ── 공포탐욕 + VIX ──
+async function updateFG() {
+  try {
+    const r = await fetch("https://production.dataviz.cnn.io/index/fearandgreed/graphdata");
+    const d = await r.json();
+    const score = Math.round(d.fear_and_greed.score);
+    const rating = d.fear_and_greed.rating;
+    const labels = {"Extreme Fear":"극도 공포","Fear":"공포","Neutral":"중립","Greed":"탐욕","Extreme Greed":"극도 탐욕"};
+    const colors = {"Extreme Fear":"#f85149","Fear":"#d29922","Neutral":"#58a6ff","Greed":"#3fb950","Extreme Greed":"#3fb950"};
+
+    const el = document.getElementById("fg-score");
+    el.textContent = score;
+    el.style.color = colors[rating]||"#c9d1d9";
+    document.getElementById("fg-label").textContent = labels[rating]||rating;
+
+    // 바늘 회전 (0=왼쪽=공포, 180=오른쪽=탐욕)
+    const angle = (score/100)*180 - 90;
+    const rad = angle * Math.PI/180;
+    const cx=70, cy=65, r=40;
+    const x2 = cx + r*Math.sin(rad);
+    const y2 = cy - r*Math.cos(rad);
+    document.getElementById("fg-needle").setAttribute("x2",x2.toFixed(1));
+    document.getElementById("fg-needle").setAttribute("y2",y2.toFixed(1));
+
+    if(score<=20||score>=80) addAlert(score<=20?"down":"up",`공포탐욕지수 ${score} (${labels[rating]})`);
+  } catch(e) {}
+
+  // VIX (VXX)
+  try {
+    const d = await finnhubQ("VXX");
+    const v = d.c||0;
+    const el = document.getElementById("vix-val");
+    el.textContent = v>0?fmt(v,1):"--";
+    el.className = "vix-val "+(v>=25?"down":v<=12?"up":"flat");
+    document.getElementById("vix-lbl").textContent =
+      v>=30?"극도 공포 — 역발상 매수 고려":
+      v>=25?"불안 구간 — 변동성 주의":
+      v<=12?"과도한 낙관 — 하락 경계":"안정 구간";
+    const pct = Math.min(Math.max((v-10)/40,0),1)*100;
+    document.getElementById("vix-needle").style.left = pct+"%";
+    if(v>=30) addAlert("down",`VIX ${fmt(v,1)} — 극도 공포 구간`);
+  } catch(e) {}
+}
+
+// ── 환율 ──
+async function updateFX() {
+  try {
+    const r = await fetch("https://api.exchangerate-api.com/v4/latest/USD");
+    const d = await r.json();
+    const krw = d.rates.KRW||0, jpy = d.rates.JPY||0;
+    document.getElementById("fx-panel").innerHTML = `
+      <div class="fx-row">
+        <div><div class="fx-name">달러 / 원</div></div>
+        <div class="fx-val up">${fmt(krw,0)}<span style="font-size:10px;color:var(--text2)"> KRW</span></div>
+      </div>
+      <div class="fx-row">
+        <div><div class="fx-name">달러 / 엔</div></div>
+        <div class="fx-val flat">${fmt(jpy,2)}<span style="font-size:10px;color:var(--text2)"> JPY</span></div>
+      </div>
+      <div class="fx-row">
+        <div><div class="fx-name">엔화 강약</div></div>
+        <div class="fx-val ${jpy>=150?"down":"up"}" style="font-size:12px;">${jpy>=155?"엔 약세 심화":jpy<=140?"엔 강세":"보통"}</div>
+      </div>
+    `;
+  } catch(e) {
+    document.getElementById("fx-panel").innerHTML = `<div class="loading-text">환율 로딩 실패</div>`;
+  }
+}
+
+// ── 원자재 ──
+async function updateCommodities() {
+  const items = [
+    {name:"WTI 유가", sym:"USO", icon:"🛢️", unit:"$"},
+    {name:"금",       sym:"GLD", icon:"🥇", unit:"$"},
+  ];
+  let html = "";
+  for(const item of items) {
+    const d = await finnhubQ(item.sym);
+    const p = d.c||0, chg = d.dp||0;
+    const cls = chgCls(chg);
+    html += `<div class="commodity-row">
+      <div style="display:flex;align-items:center;">
+        <span class="com-icon">${item.icon}</span>
+        <span class="com-name">${item.name}</span>
+      </div>
+      <div style="text-align:right;">
+        <div class="com-price">${p>0?item.unit+fmt(p):"--"}</div>
+        <div class="com-chg ${cls}">${p>0?chgStr(chg):"--"}</div>
+      </div>
+    </div>`;
+    if(Math.abs(chg)>=2&&p>0) addAlert(chg>0?"up":"down",`${item.name} ${chgStr(chg)} $${fmt(p)}`);
+  }
+  document.getElementById("comm-panel").innerHTML = html;
+}
+
+// ── 뉴스 ──
+async function updateNews() {
+  try {
+    const r = await fetch(CORS+encodeURIComponent("https://www.yna.co.kr/rss/economy.xml"));
+    const j = await r.json();
+    const parser = new DOMParser();
+    const xml = parser.parseFromString(j.contents,"text/xml");
+    const items = Array.from(xml.querySelectorAll("item")).slice(0,12);
+
+    const upKW   = ["상승","호재","증가","개선","성장","상향","매수","수혜","급등"];
+    const downKW = ["하락","악재","감소","부진","하향","매도","급락","위기","우려","손실"];
+    const hotKW  = ["긴급","속보","금리","환율","Fed","연준","폭락","폭등"];
+
+    let html = "", count = 0;
+    for(const item of items) {
+      const title = item.querySelector("title")?.textContent||"";
+      const link  = item.querySelector("link")?.textContent||"#";
+      const pubDate = item.querySelector("pubDate")?.textContent||"";
+      const timeStr = pubDate ? new Date(pubDate).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"Asia/Seoul"}) : "";
+
+      let badge = `<span class="news-badge nb-neu">일반</span>`;
+      if(hotKW.some(k=>title.includes(k)))      badge = `<span class="news-badge nb-hot">속보</span>`;
+      else if(upKW.some(k=>title.includes(k)))  badge = `<span class="news-badge nb-up">호재</span>`;
+      else if(downKW.some(k=>title.includes(k)))badge = `<span class="news-badge nb-down">악재</span>`;
+
+      html += `<div class="news-item" onclick="window.open('${link}','_blank')">
+        <div class="news-meta">
+          <span class="news-src">연합뉴스</span>
+          ${timeStr?`<span class="news-time">${timeStr}</span>`:""}
+          ${badge}
+        </div>
+        <div class="news-title">${title}</div>
+      </div>`;
+      count++;
+    }
+    document.getElementById("news-list").innerHTML = html||`<div class="loading-text">뉴스 없음</div>`;
+    document.getElementById("news-count").textContent = count+"건";
+  } catch(e) {
+    document.getElementById("news-list").innerHTML = `<div class="loading-text">뉴스 로딩 실패</div>`;
+  }
+}
+
+// ── DART ──
+function updateDART() {
+  const sample = [
+    {corp:"삼성전자",  title:"자기주식취득 결정",   tip:"💡 자사주 매입 = 주가 부양 의지", cls:"up",  link:"https://dart.fss.or.kr"},
+    {corp:"카카오",    title:"유상증자 결정",        tip:"⚠️ 주식 희석. 단기 악재",       cls:"down",link:"https://dart.fss.or.kr"},
+    {corp:"LG에너지솔루션",title:"분기배당 결정",   tip:"💡 주주 환원 강화",              cls:"up",  link:"https://dart.fss.or.kr"},
+  ];
+  let html = "";
+  for(const d of sample) {
+    html += `<div class="dart-item">
+      <div class="dart-corp ${d.cls}">[${d.corp}]</div>
+      <div class="dart-title" onclick="window.open('${d.link}','_blank')">${d.title}</div>
+      <div class="dart-tip">${d.tip}</div>
+    </div>`;
+  }
+  document.getElementById("dart-list").innerHTML = html;
+}
+
+// ── 실시간 알림 피드 ──
+function addAlert(type, msg) {
+  const time = nowStr();
+  alerts.unshift({type, msg, time});
+  if(alerts.length>20) alerts.pop();
+  renderAlerts();
+}
+
+function renderAlerts() {
+  const feed = document.getElementById("alert-feed");
+  if(!alerts.length) {
+    feed.innerHTML = `<div class="loading-text">알림 대기 중...</div>`;
+    return;
+  }
+  feed.innerHTML = alerts.map(a=>`
+    <div class="alert-item">
+      <span class="alert-time">${a.time}</span>
+      <div class="alert-dot" style="background:${a.type==='up'?'var(--up)':a.type==='down'?'var(--down)':'var(--warn)'}"></div>
+      <span class="alert-msg">${a.msg}</span>
+    </div>
+  `).join("");
+}
+
+// ── 시각 업데이트 ──
+function updateTime() {
+  document.getElementById("update-time").textContent = nowStr()+" KST";
+}
+
+// ── 전체 갱신 ──
+async function refreshAll() {
+  updateTime();
+  await Promise.all([
+    updateIndices(),
+    updateFG(),
+    updateFX(),
+    updateCommodities(),
+    updateNews(),
+  ]);
+  await updateKR();
+  await updateUS();
+  updateDART();
+}
+
+// 초기 실행
+refreshAll();
+// 1분마다 자동 갱신
+setInterval(refreshAll, 60000);
+// 시각은 1초마다
+setInterval(updateTime, 1000);
+</script>
+</body>
+</html>
